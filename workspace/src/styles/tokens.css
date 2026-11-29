@@ -1,0 +1,39 @@
+:root {
+  --silver: #cccccc;
+  --ice: #ffffff;
+  --cool-white: #f5f5f5;
+  --accent: #171717;
+  --graphite: #1d1d1d;
+  --mid-gray: #595959; /* darkened from #818B90 to meet text contrast on Ice */
+  --light-gray: #d6d6d6;
+
+  --font-display: "Galmuri11", "Pretendard", system-ui, sans-serif;
+  --font-title: "Chakra Petch", "Do Hyeon", "Galmuri11", sans-serif;
+  --font-body: "Galmuri11", "Pretendard", system-ui, sans-serif;
+  --font-mono: "Galmuri9", "Galmuri11", "Pretendard", monospace;
+
+  --fs-hero: clamp(3.25rem, 9vw, 6.5rem);
+  --fs-section: clamp(2.25rem, 5vw, 4rem);
+  --fs-project: clamp(2rem, 4vw, 3.25rem);
+  --fs-sub: clamp(1.125rem, 2vw, 1.5rem);
+  --fs-body: 1rem;
+  --fs-caption: 0.75rem;
+  --fs-tech: 0.6875rem;
+
+  --margin: 80px;
+  --gap: 24px;
+  --max: 1280px;
+
+  --t-fast: 200ms;
+  --t-normal: 400ms;
+  --t-slow: 800ms;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-inout: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+@media (max-width: 1023px) {
+  :root { --margin: 32px; }
+}
+@media (max-width: 767px) {
+  :root { --margin: 20px; --gap: 16px; }
+}
