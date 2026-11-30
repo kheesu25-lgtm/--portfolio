@@ -34,10 +34,13 @@
 .reveal-ready .step.is-in > :nth-child(4) { animation-delay: 240ms; }
 .reveal-ready .step.is-in > :nth-child(5) { animation-delay: 320ms; }
 .reveal-ready .step.is-in > :nth-child(6) { animation-delay: 400ms; }
-@keyframes unveil { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes unveil {
+  from { clip-path: inset(0 100% 0 0); }
+  99% { clip-path: inset(0); }
+  to { clip-path: none; }
+}
 
-/* 현재 읽는 단계: 흐려지는 대신 깜빡이는 ▶ 마커(메뉴 선택 커서)만 표시 */
-.reveal-ready .step.is-active .step__n::before { content: "▶ "; color: var(--accent); animation: blink8 1s steps(1) infinite; }
+.reveal-ready .step.is-active .step__n { font-weight: 700; }
 
 .step__stats { display: flex; gap: 20px; color: var(--accent); font-size: 0.8rem; }
 .step__stats span { font-variant-numeric: tabular-nums; }
@@ -60,24 +63,12 @@
 .index__list li:nth-child(3) { animation-delay: 600ms; }
 .index__list li:nth-child(4) { animation-delay: 690ms; }
 
-/* 3계층 패럴랙스: 배경 0.35x · 중경 0.65x · 전경 1.0x */
+/* 배경 원과 오브젝트는 같은 중심을 사용합니다. */
 .index__deco {
-  position: absolute; inset: -6%; z-index: 0; pointer-events: none;
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
-    repeating-radial-gradient(circle at 78% 46%, transparent 0 46px, color-mix(in srgb, var(--accent) 7%, transparent) 46px 47px),
-    radial-gradient(40% 40% at 78% 46%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
-  transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px));
-  transition: transform 0.5s var(--ease-out);
+    repeating-radial-gradient(circle at var(--preview-center) var(--preview-center-y), transparent 0 46px, color-mix(in srgb, var(--accent) 7%, transparent) 46px 47px),
+    radial-gradient(40% 40% at var(--preview-center) var(--preview-center-y), color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
 }
 .index__inner { transform: translate(calc(var(--mx, 0) * -8px), calc(var(--my, 0) * -6px)); transition: transform 0.5s var(--ease-out); }
-.index__preview {
-  --ox: 24px;
-  transform: translate(calc(var(--ox) + var(--mx, 0) * -22px), calc(-50% + var(--my, 0) * -16px));
-  transition: opacity 0.24s steps(3), transform 0.3s steps(4);
-}
-.index__preview.is-on { --ox: 0px; }
 
-/* 호버: 탄성 이징 마이크로 인터랙션(Appeal) */
-.index__arrow { transition: transform 0.5s var(--ease-spring), opacity 0.3s var(--ease-out); }
-.index__item:hover .index__arrow, .index__item:focus-visible .index__arrow { transform: translateX(8px); }
-.index__item { transition: padding 0.5s var(--ease-spring), color 0.2s var(--ease-out); }

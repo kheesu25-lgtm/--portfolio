@@ -50,12 +50,24 @@ export default function PartMesh({ part, smooth, mesh }: Props) {
       });
     });
     // 너무 작은 디테일(창틀 살대 등)은 외곽선이 오히려 뭉개져 생략합니다.
+    const bounds = new THREE.Box3();
+    const box = new THREE.Box3();
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    const rotation = new THREE.Euler();
+    const scale = new THREE.Vector3(1, 1, 1);
     const outlined = items.map((it) => {
+      it.geo.computeBoundingBox();
+      position.set(...(it.pos ?? [0, 0, 0]));
+      rotation.set(...(it.rot ?? [0, 0, 0]));
+      matrix.compose(position, quaternion.setFromEuler(rotation), scale);
+      if (it.geo.boundingBox) bounds.union(box.copy(it.geo.boundingBox).applyMatrix4(it.matrix ?? matrix));
       it.geo.computeBoundingSphere();
       return CARTOON && (it.geo.boundingSphere?.radius ?? 0) > 0.07 && it.mat.opacity > 0.6
         && !(it.matrix && it.mat instanceof THREE.MeshBasicMaterial);
     });
-    return { items, outlined, mats: [...mats.entries()] };
+    return { items, outlined, mats: [...mats.entries()], userData: { bounds } };
   }, [part, mesh]);
 
   // Dispose unused geometries and materials.
@@ -86,10 +98,10 @@ export default function PartMesh({ part, smooth, mesh }: Props) {
         m.emissiveIntensity = s.active ? 0.1 : 0;
       }
     }
-  });
+  }, -1);
 
   return (
-    <group ref={group} name={part.node}>
+    <group ref={group} name={part.node} userData={built.userData}>
       {built.items.map((it, i) => (
         <mesh
           key={i}

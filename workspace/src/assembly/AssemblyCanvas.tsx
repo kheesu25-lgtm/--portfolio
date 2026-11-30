@@ -29,9 +29,10 @@ interface Props {
   spec: AssemblySpec;
   progressRef: MutableRefObject<number>;
   progress: number;
+  entering: boolean;
 }
 
-export default function AssemblyCanvas({ spec, progressRef, progress }: Props) {
+export default function AssemblyCanvas({ spec, progressRef, progress, entering }: Props) {
   const reducedMotion = useReducedMotion();
   const webgl = useMemo(hasWebGL, []);
   const fallback = <AssemblyFallback spec={spec} progress={progress} state="static" />;
@@ -41,15 +42,15 @@ export default function AssemblyCanvas({ spec, progressRef, progress }: Props) {
     <Boundary fallback={fallback}>
       <Canvas
         frameloop="demand"
-        shadows="percentage"
+        shadows={CARTOON ? false : "percentage"}
         flat={CARTOON}
         resize={{ debounce: 0, scroll: false }}
-        dpr={PIXELATE ? 0.5 : [1, 2]}
+        dpr={PIXELATE ? 0.5 : [1, 1.5]}
         camera={{ fov: spec.camera.fov, position: spec.camera.position }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("capture") }}
+        gl={{ antialias: !PIXELATE, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: new URLSearchParams(location.search).has("capture") }}
         aria-hidden="true"
       >
-        <AssemblyScene spec={spec} progressRef={progressRef} progress={progress} reducedMotion={reducedMotion} />
+        <AssemblyScene spec={spec} progressRef={progressRef} progress={progress} reducedMotion={reducedMotion} entering={entering} />
       </Canvas>
     </Boundary>
   );

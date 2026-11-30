@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { WipeLink } from "../components/BlockWipe";
 import { getProject, projects } from "../data/projects";
 
@@ -44,7 +44,7 @@ export default function DetailPage() {
     return (
       <main className="container section">
         <h1 className="section__title">프로젝트를 찾을 수 없습니다</h1>
-        <Link to="/" className="btn">← 처음으로</Link>
+        <WipeLink to="/" className="btn">처음으로</WipeLink>
       </main>
     );
   }
@@ -68,8 +68,8 @@ export default function DetailPage() {
             <div><dt className="tech">오브젝트</dt><dd>{project.objectLabel}</dd></div>
           </dl>
           <nav className="step__nav" aria-label="이동">
-            <WipeLink to={`/projects/${project.id}`} accent={project.accent} className="btn">← 조립 오프닝 다시 보기</WipeLink>
-            <Link to="/" className="btn">처음으로</Link>
+            <WipeLink to={`/projects/${project.id}`} accent={project.accent} className="btn">조립 오프닝 다시 보기</WipeLink>
+            <WipeLink to="/" className="btn">처음으로</WipeLink>
           </nav>
         </div>
         <img
@@ -155,6 +155,18 @@ export default function DetailPage() {
           </Section>
 
           <Section id="ui">
+            {project.screenshots && (
+              <div className="detail__screens" aria-label="실제 앱 화면">
+                {project.screenshots.map(({ src, title, alt, caption, width, height }) => (
+                  <figure key={src} className="detail__screen" data-landscape={width > height || undefined}>
+                    <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`${title} 캡처 크게 보기`}>
+                      <img src={src} alt={alt} width={width} height={height} loading="lazy" />
+                    </a>
+                    <figcaption><strong>{title}</strong><p>{caption}</p></figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
             <div className="three-col">
               {c.ui.map((u) => (
                 <div key={u.title} className="panel"><p className="tech">{u.title}</p><p>{u.body}</p></div>
@@ -168,11 +180,18 @@ export default function DetailPage() {
               <div className="panel"><p className="tech">한계</p><List items={c.result.limitations} /><p className="tech">다음 개선 방향</p><List items={c.result.next} /></div>
             </div>
             <p className="step__lead"><span className="tech">나의 기여 — </span>{c.result.contribution}</p>
+            {project.links && (
+              <nav className="step__nav" aria-label="프로젝트 자료">
+                {project.links.map(({ label, url }) => (
+                  <a key={url} href={url} className="btn" target="_blank" rel="noopener noreferrer">{label}</a>
+                ))}
+              </nav>
+            )}
           </Section>
 
           <nav className="pager" aria-label="프로젝트 이동">
             <WipeLink to={`/projects/${prev.id}`} accent={prev.accent} className="pager__link"><span className="tech">이전 프로젝트</span>{prev.title}</WipeLink>
-            <WipeLink to={`/projects/${next.id}`} accent={next.accent} className="pager__link pager__link--next"><span className="tech">다음 프로젝트</span>{next.title} →</WipeLink>
+            <WipeLink to={`/projects/${next.id}`} accent={next.accent} className="pager__link pager__link--next"><span className="tech">다음 프로젝트</span>{next.title}</WipeLink>
           </nav>
         </div>
       </div>

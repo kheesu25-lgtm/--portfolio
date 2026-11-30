@@ -19,7 +19,7 @@ export function useScrollProgress(ref: RefObject<HTMLElement | null>) {
       const total = r.height - window.innerHeight;
       const p = total <= 0 ? 0 : clamp01(-r.top / total);
       progressRef.current = p;
-      setProgress((prev) => (Math.abs(prev - p) > 0.002 ? p : prev));
+      setProgress(Math.floor(p * 100) / 100);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);

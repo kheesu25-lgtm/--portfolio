@@ -1,159 +1,203 @@
-/**
- * 8비트 효과음 — 파일 없이 WebAudio 로 즉석 합성합니다(사각파·삼각파·노이즈).
- * 브라우저 정책상 첫 클릭/키 입력 전에는 소리가 나지 않습니다.
- */
+/** Short, synthesized interface sounds with a shared volume and limiter. */
 const KEY = "oip-sound";
+const VOLUME = 0.64;
+const SILENCE = 0.0001;
 
-let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
-let noiseBuf: AudioBuffer | null = null;
+interface SoundEngine {
+  context: AudioContext;
+  output: GainNode;
+  noise: AudioBuffer;
+}
+
+let engine: SoundEngine | undefined;
+let unlocked = false;
 let muted = false;
-try { muted = localStorage.getItem(KEY) === "off"; } catch { /* 저장소를 못 쓰는 환경 */ }
+try { muted = localStorage.getItem(KEY) === "off"; } catch { /* Storage can be disabled. */ }
 
 const listeners = new Set<() => void>();
 export const isMuted = () => muted;
-export const subscribeMute = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
-export function setMuted(v: boolean) {
-  muted = v;
-  try { localStorage.setItem(KEY, v ? "off" : "on"); } catch { /* ignore */ }
-  listeners.forEach((f) => f());
+export const subscribeMute = (fn: () => void) => {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+};
+
+export function setMuted(value: boolean) {
+  muted = value;
+  try { localStorage.setItem(KEY, value ? "off" : "on"); } catch { /* Storage can be disabled. */ }
+  if (engine) {
+    const now = engine.context.currentTime;
+    engine.output.gain.cancelScheduledValues(now);
+    engine.output.gain.setTargetAtTime(value ? 0 : VOLUME, now, 0.012);
+  }
+  listeners.forEach((fn) => fn());
 }
 
 function audio() {
-  if (muted || typeof window === "undefined") return null;
-  if (!ctx) {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = 0.16;
-    master.connect(ctx.destination);
+  if (muted || !unlocked) return;
+  if (!engine || engine.context.state === "closed") {
+    const Audio = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Audio) return;
+    const context = new Audio();
+    const output = context.createGain();
+    const compressor = context.createDynamicsCompressor();
+    output.gain.value = VOLUME;
+    compressor.threshold.value = -14;
+    compressor.ratio.value = 5;
+    compressor.attack.value = 0.004;
+    compressor.release.value = 0.12;
+    output.connect(compressor).connect(context.destination);
+    const noise = context.createBuffer(1, Math.ceil(context.sampleRate * 2), context.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    engine = { context, output, noise };
   }
-  if (ctx.state === "suspended") void ctx.resume();
-  return ctx.state === "closed" ? null : { c: ctx, out: master! };
+  if (engine.context.state === "suspended") void engine.context.resume().catch(() => {});
+  return engine;
 }
 
-/** 첫 사용자 입력에서 오디오를 깨워 둡니다. */
+/** Audio starts after the browser receives a user gesture. */
 export function unlockAudio() {
-  const once = () => { audio(); window.removeEventListener("pointerdown", once); window.removeEventListener("keydown", once); };
-  window.addEventListener("pointerdown", once);
-  window.addEventListener("keydown", once);
-}
-
-type Wave = "square" | "triangle" | "sawtooth";
-
-/** 한 음: 주파수(필요하면 f2 까지 미끄러짐), 길이(초), 시작 지연(초). */
-function tone(freq: number, dur: number, opts: { at?: number; wave?: Wave; vol?: number; f2?: number } = {}) {
-  const a = audio();
-  if (!a) return;
-  const { c, out } = a;
-  const t0 = c.currentTime + (opts.at ?? 0);
-  const osc = c.createOscillator();
-  const g = c.createGain();
-  osc.type = opts.wave ?? "square";
-  osc.frequency.setValueAtTime(freq, t0);
-  if (opts.f2) osc.frequency.exponentialRampToValueAtTime(opts.f2, t0 + dur);
-  const v = opts.vol ?? 1;
-  // 8bit 느낌: 즉시 켜지고(어택 없음) 뒤쪽에서 짧게 꺼집니다.
-  g.gain.setValueAtTime(v, t0);
-  g.gain.setValueAtTime(v, t0 + dur * 0.7);
-  g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(g).connect(out);
-  osc.start(t0);
-  osc.stop(t0 + dur + 0.02);
-}
-
-function noise(dur: number, opts: { at?: number; vol?: number } = {}) {
-  const a = audio();
-  if (!a) return;
-  const { c, out } = a;
-  if (!noiseBuf) {
-    noiseBuf = c.createBuffer(1, c.sampleRate * 0.3, c.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    // 낮은 해상도로 샘플을 끊어 거친 8bit 노이즈로 만듭니다.
-    for (let i = 0; i < d.length; i += 6) { const r = Math.random() * 2 - 1; for (let k = 0; k < 6 && i + k < d.length; k++) d[i + k] = r; }
+  const stop = () => {
+    window.removeEventListener("pointerdown", start);
+    window.removeEventListener("keydown", start);
+  };
+  const start = () => {
+    unlocked = true;
+    audio();
+    stop();
+  };
+  if (!unlocked) {
+    window.addEventListener("pointerdown", start);
+    window.addEventListener("keydown", start);
   }
-  const t0 = c.currentTime + (opts.at ?? 0);
-  const src = c.createBufferSource();
-  const g = c.createGain();
-  src.buffer = noiseBuf;
-  g.gain.setValueAtTime(opts.vol ?? 0.6, t0);
-  g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(g).connect(out);
-  src.start(t0);
-  src.stop(t0 + dur + 0.02);
+  return stop;
 }
 
-// 음계(C 장조 펜타토닉 위주)
-const N = { C4: 262, E4: 330, G4: 392, A4: 440, C5: 523, D5: 587, E5: 659, G5: 784, A5: 880, C6: 1047, E6: 1319 };
+function envelope(gain: AudioParam, start: number, duration: number, level: number, attack: number) {
+  gain.setValueAtTime(SILENCE, start);
+  gain.exponentialRampToValueAtTime(level, start + attack);
+  gain.exponentialRampToValueAtTime(SILENCE, start + duration);
+}
 
-let lastHover = 0;
-let lastLand = 0;
+type Tone = {
+  at?: number;
+  wave?: "sine" | "triangle";
+  level?: number;
+  to?: number;
+  attack?: number;
+};
+
+function tone(sound: SoundEngine, frequency: number, duration: number, opts: Tone = {}) {
+  const { context, output } = sound;
+  const start = context.currentTime + (opts.at ?? 0);
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = opts.wave ?? "sine";
+  oscillator.frequency.setValueAtTime(frequency, start);
+  if (opts.to) oscillator.frequency.exponentialRampToValueAtTime(opts.to, start + duration);
+  envelope(gain.gain, start, duration, opts.level ?? 0.3, opts.attack ?? 0.008);
+  oscillator.connect(gain).connect(output);
+  oscillator.start(start);
+  oscillator.stop(start + duration);
+}
+
+function texture(sound: SoundEngine, duration: number, from: number, to: number, level: number, at = 0) {
+  const { context, output, noise } = sound;
+  const start = context.currentTime + at;
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = noise;
+  source.loop = true;
+  filter.type = "bandpass";
+  filter.Q.value = 0.72;
+  filter.frequency.setValueAtTime(from, start);
+  filter.frequency.exponentialRampToValueAtTime(to, start + duration);
+  envelope(gain.gain, start, duration, level, Math.min(0.075, duration * 0.25));
+  source.connect(filter).connect(gain).connect(output);
+  source.start(start);
+  source.stop(start + duration);
+}
+
+/** A rounded pluck with fast-decaying overtones. */
+function pluck(sound: SoundEngine, frequency: number, duration: number, level: number, at = 0) {
+  tone(sound, frequency, duration, { at, level });
+  tone(sound, frequency * 2, duration * 0.56, { at, level: level * 0.25, attack: 0.005 });
+  tone(sound, frequency * 3.01, duration * 0.36, { at, level: level * 0.09, attack: 0.004 });
+}
+
+const pitch = { C3: 130.81, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, C6: 1046.5 };
+const partNotes = [pitch.C4, pitch.D4, pitch.E4, pitch.G4, pitch.A4];
+
+let lastHover = -Infinity;
+let lastPart = -Infinity;
 
 export const sfx = {
-  /** 목록·버튼에 마우스를 올릴 때 */
   hover() {
+    const sound = audio();
     const now = performance.now();
-    if (now - lastHover < 70) return;
+    if (!sound || now - lastHover < 110) return;
     lastHover = now;
-    tone(N.A5, 0.035, { vol: 0.35 });
+    pluck(sound, pitch.G5, 0.065, 0.105);
   },
-  /** 일반 버튼 클릭 */
   click() {
-    tone(N.E5, 0.05);
-    tone(N.A5, 0.08, { at: 0.05 });
+    const sound = audio();
+    if (!sound) return;
+    texture(sound, 0.052, 1800, 620, 0.12);
+    pluck(sound, pitch.E5, 0.12, 0.18, 0.014);
   },
-  /** 프로젝트 선택·상세 진입 확정 */
   select() {
-    [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, 0.07, { at: i * 0.06 }));
+    const sound = audio();
+    if (!sound) return;
+    pluck(sound, pitch.C5, 0.18, 0.22);
+    pluck(sound, pitch.G5, 0.23, 0.16, 0.055);
   },
-  /** 통통 튀기 */
-  bounce() {
-    tone(280, 0.12, { f2: 620, wave: "triangle", vol: 0.9 });
-    tone(340, 0.12, { f2: 760, wave: "triangle", vol: 0.8, at: 0.14 });
-  },
-  /** 반짝이 */
-  sparkle() {
-    [N.E6, N.C6, N.G5, N.E6, N.C6].forEach((f, i) => tone(f, 0.04, { at: i * 0.045, vol: 0.45 }));
-  },
-  /** 부품이 제자리에 딱 들어갈 때. index 가 클수록 음이 올라갑니다. */
   land(index = 0) {
+    const sound = audio();
     const now = performance.now();
-    if (now - lastLand < 90) return;
-    lastLand = now;
-    const scale = [N.C4, N.E4, N.G4, N.A4, N.C5, N.D5, N.E5, N.G5];
-    const f = scale[index % scale.length];
-    noise(0.04, { vol: 0.35 });
-    tone(f, 0.09, { wave: "square", vol: 0.7 });
-    tone(f * 2, 0.06, { at: 0.07, vol: 0.4 });
+    if (!sound || now - lastPart < 95) return;
+    lastPart = now;
+    const frequency = partNotes[index % partNotes.length];
+    tone(sound, 155, 0.105, { to: 72, level: 0.31, attack: 0.005 });
+    texture(sound, 0.065, 1900, 760, 0.16);
+    pluck(sound, frequency, 0.21, 0.21, 0.018);
   },
-  /** 스크롤을 되돌려 부품이 분리될 때 */
   undo(index = 0) {
+    const sound = audio();
     const now = performance.now();
-    if (now - lastLand < 90) return;
-    lastLand = now;
-    tone(N.G4 - index * 6, 0.08, { f2: 150, wave: "triangle", vol: 0.7 });
+    if (!sound || now - lastPart < 95) return;
+    lastPart = now;
+    const frequency = partNotes[index % partNotes.length];
+    tone(sound, frequency, 0.13, { to: frequency * 0.48, level: 0.15, wave: "triangle" });
+    texture(sound, 0.08, 950, 450, 0.08);
   },
-  /** 오브젝트 완성 팡파르 */
   complete() {
-    const seq: [number, number, number][] = [[N.C5, 0, 0.09], [N.E5, 0.09, 0.09], [N.G5, 0.18, 0.09], [N.C6, 0.27, 0.09], [N.G5, 0.4, 0.09], [N.C6, 0.49, 0.3]];
-    seq.forEach(([f, at, d]) => tone(f, d, { at }));
-    tone(N.C4, 0.5, { at: 0.27, wave: "triangle", vol: 0.8 });
+    const sound = audio();
+    if (!sound) return;
+    tone(sound, pitch.C3, 0.55, { level: 0.24, attack: 0.025 });
+    pluck(sound, pitch.C5, 0.30, 0.24);
+    pluck(sound, pitch.E5, 0.34, 0.22, 0.085);
+    pluck(sound, pitch.G5, 0.39, 0.20, 0.17);
+    pluck(sound, pitch.C6, 0.48, 0.17, 0.265);
   },
-  /** 블록 전환이 덮이는 동안(총 길이 ms) 올라가는 소리 */
   wipeCover(ms: number) {
-    const d = ms / 1000;
-    tone(180, d, { f2: 1400, wave: "square", vol: 0.3 });
+    const sound = audio();
+    if (!sound) return;
+    const duration = ms / 1000;
+    for (let i = 0; i < 3; i++) {
+      texture(sound, 0.042, 1500 - i * 240, 760, 0.11 - i * 0.015, duration * i * 0.24);
+    }
   },
-  /** 블록 전환이 걷히는 동안 내려가는 소리 */
   wipeReveal(ms: number) {
-    const d = ms / 1000;
-    tone(1400, d, { f2: 200, wave: "square", vol: 0.3 });
-    tone(N.C6, 0.06, { at: d, vol: 0.4 });
+    const sound = audio();
+    if (!sound) return;
+    texture(sound, 0.085, 740, 1700, 0.09);
+    pluck(sound, pitch.C5, 0.15, 0.11, ms / 1000 * 0.36);
   },
-  /** 소리 켤 때 확인음 */
   on() {
-    tone(N.C5, 0.06);
-    tone(N.G5, 0.1, { at: 0.06 });
+    const sound = audio();
+    if (!sound) return;
+    pluck(sound, pitch.C5, 0.15, 0.21);
+    pluck(sound, pitch.G5, 0.21, 0.17, 0.065);
   },
 };

@@ -8,7 +8,7 @@ const OWN_SOUND_SEL = ".index__item, .index__preview, .story__enter, .btn--solid
 /** 링크·버튼 호버/클릭 효과음을 이벤트 위임으로 한 번에 붙입니다. */
 export function SoundHost() {
   useEffect(() => {
-    unlockAudio();
+    const stopUnlock = unlockAudio();
     let last: Element | null = null;
     const over = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.(HOVER_SEL) ?? null;
@@ -21,7 +21,11 @@ export function SoundHost() {
     };
     document.addEventListener("mouseover", over);
     document.addEventListener("click", click);
-    return () => { document.removeEventListener("mouseover", over); document.removeEventListener("click", click); };
+    return () => {
+      stopUnlock();
+      document.removeEventListener("mouseover", over);
+      document.removeEventListener("click", click);
+    };
   }, []);
   return null;
 }

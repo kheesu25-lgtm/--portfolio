@@ -2,6 +2,7 @@ import type { AssemblySpec } from "../assembly/types";
 import { architectureAssembly } from "./architecture";
 import { airplaneAssembly } from "./airplane";
 import { siempreProject } from "./siempre";
+import { gyeotaeProject } from "./gyeotae";
 
 export interface ProjectContent {
   overview: { purpose: string; background: string; target: string; role: string; team: string; deliverables: string[] };
@@ -24,6 +25,8 @@ export interface Project {
   platform: string;
   summary: string;
   objectLabel: string;
+  links?: { label: string; url: string }[];
+  screenshots?: { src: string; title: string; alt: string; caption: string; width: number; height: number }[];
   assembly: AssemblySpec;
   content: ProjectContent;
 }
@@ -163,6 +166,7 @@ export const projects: Project[] = [
     },
   },
   siempreProject,
+  gyeotaeProject,
 ];
 
 export const getProject = (id: string) => projects.find((p) => p.id === id);

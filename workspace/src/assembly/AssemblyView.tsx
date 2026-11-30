@@ -9,13 +9,14 @@ interface Props {
   spec: AssemblySpec;
   progressRef: MutableRefObject<number>;
   progress: number;
+  entering?: boolean;
 }
 
-export default function AssemblyView({ spec, progressRef, progress }: Props) {
+export default function AssemblyView({ spec, progressRef, progress, entering = false }: Props) {
   return (
     <div className="assembly-view">
       <Suspense fallback={<AssemblyFallback spec={spec} progress={progress} state="loading" />}>
-        <AssemblyCanvas spec={spec} progressRef={progressRef} progress={progress} />
+        <AssemblyCanvas spec={spec} progressRef={progressRef} progress={progress} entering={entering} />
       </Suspense>
     </div>
   );

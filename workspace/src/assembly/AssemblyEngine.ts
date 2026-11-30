@@ -56,12 +56,8 @@ export const easeInOutBack = (x: number, c1 = 0.7) => {
 const dist3 = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** Pure function: scroll progress in, transform out. Reverse scroll restores earlier states for free. */
-/** 8비트 스프라이트처럼 움직임을 이 단계 수로 끊어서 보여줍니다. */
-const FRAME_STEPS = 24;
-
 export function evaluatePart(part: PartSpec, progress: number): PartState {
-  const raw = clamp01((progress - part.start) / Math.max(1e-6, part.end - part.start));
-  const local = Math.round(raw * FRAME_STEPS) / FRAME_STEPS;
+  const local = clamp01((progress - part.start) / Math.max(1e-6, part.end - part.start));
   const stack = part.motion === "stack";
   const t = stack ? power3InOut(local) : easeInOutBack(local);
 
@@ -78,7 +74,7 @@ export function evaluatePart(part: PartSpec, progress: number): PartState {
     position,
     rotation: lerp3(part.explodedRotation, part.assembledRotation, t),
     // 페이드 없이 시작하는 순간 툭 나타납니다(스프라이트 팝인).
-    opacity: stack ? (raw > 0 ? 1 : 0) : 1,
+    opacity: stack ? (local > 0 ? 1 : 0) : 1,
     t,
     scale,
     active: progress >= part.start && progress < part.end,

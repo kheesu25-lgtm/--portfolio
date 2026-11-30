@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { WipeLink } from "./BlockWipe";
 import { SoundToggle } from "./SoundHost";
 
 
@@ -28,16 +29,18 @@ export default function Header() {
   return (
     <header className="header">
       <div className="container header__inner">
-        <Link to="/" className="logo" aria-label="OBJECT IN PROGRESS — 홈">
-          <span className="logo__mark" aria-hidden="true">OIP</span>
-          <span className="logo__text tech">OBJECT IN PROGRESS</span>
+        <div className="header__brand">
+          <WipeLink to="/" className="logo" aria-label="OBJECT IN PROGRESS — 홈">
+            <span className="logo__mark">OBJECT</span>
+            <span className="logo__text tech">IN PROGRESS</span>
+          </WipeLink>
           <span className="logo__name tech">권희수</span>
-        </Link>
+        </div>
         <nav aria-label="주 메뉴">
           <ul className="nav">
             {!isHome && (
               <li>
-                <Link to="/" className="nav__link">← 처음으로</Link>
+                <WipeLink to="/" className="nav__link">처음으로</WipeLink>
               </li>
             )}
             <li>

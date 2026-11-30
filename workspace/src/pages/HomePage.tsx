@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import { startWipe } from "../components/BlockWipe";
+import { startWipe, WipeLink } from "../components/BlockWipe";
 import { sfx } from "../audio/sfx";
 import { getProject, projects, type Project } from "../data/projects";
 
@@ -32,7 +32,7 @@ export default function HomePage() {
     window.setTimeout(() => startWipe(() => navigate(`/projects/${id}`), accent), 360);
   };
 
-  // 3계층 패럴랙스: 마우스 위치에 따라 배경(0.35x)·중경(0.65x)·전경(1x)이 다르게 움직임
+  // 마우스 위치에 따라 텍스트를 살짝 움직입니다.
   const onMove = (e: React.MouseEvent<HTMLElement>) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = e.currentTarget;
@@ -52,6 +52,7 @@ export default function HomePage() {
         {projects.map((p) => (
           <Link
             key={p.id}
+            data-project={p.id}
             to={`/projects/${p.id}`}
             tabIndex={-1}
             aria-label={`${p.title} 상세 페이지로 이동`}
@@ -70,20 +71,23 @@ export default function HomePage() {
       </div>
 
       <div className="index__inner">
-        <p className="tech index__eyebrow">UX/UI 포트폴리오 · 권희수</p>
+        <div className="tech index__eyebrow">
+          <WipeLink to="/about" className="about-link" aria-label="MY OBJECT — 권희수의 디자인 취향과 방향">MY OBJECT</WipeLink>
+          <p className="index__author">UX/UI 포트폴리오 · 권희수</p>
+        </div>
         <h1 className="index__title">
           OBJECT
           <br />
           IN PROGRESS
         </h1>
-        <p className="index__tag">프로젝트를 고르면, 오브젝트가 조립됩니다.</p>
+        <p className="index__tag">프로젝트 이름을 누르면 조립이 시작됩니다.</p>
 
         <ol className="index__list" aria-label="프로젝트">
           {projects.map((p) => (
             <li key={p.id}>
               <Link
                 to={`/projects/${p.id}`}
-                className={`index__item${active === p.id ? " is-active" : ""}`}
+                className={`index__item${active === p.id ? " is-active" : ""}${picked === p.id ? " is-pressed" : ""}`}
                 onClick={(e) => go(e, p)}
                 onMouseEnter={() => setHover(p.id)}
                 onMouseLeave={() => setHover(null)}
@@ -94,7 +98,6 @@ export default function HomePage() {
               >
                 <span className="tech index__num">{p.number}</span>
                 <span className="index__name">{p.title}</span>
-                <span className="index__arrow" aria-hidden="true">→</span>
               </Link>
             </li>
           ))}
