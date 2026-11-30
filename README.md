@@ -36,9 +36,4 @@ npm run preview
 
 - [workspace/src](workspace/src) — React, TypeScript, React Router, Three.js와 React Three Fiber로 구현한 사이트
 - [workspace/public](workspace/public) — 파비콘과 완성 오브젝트 미리보기 이미지
-- [public](public) — 독립 실행형 HTML 시안
-  - [Design Taste](public/design-taste.html)
-  - [Siempre Jukebox](public/siempre-jukebox.html)
-  - [Simchuk Icon](public/simchuk-icon.html)
-
 의존성은 `package-lock.json`으로 관리합니다. 환경 변수 파일, 로컬 작업 백업, `node_modules/`와 빌드 산출물은 Git에서 제외합니다.
