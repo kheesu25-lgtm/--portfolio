@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { WipeLink } from "../components/BlockWipe";
-import { getProject, projects } from "../data/projects";
+import { getProject, projects, type ProjectScreen } from "../data/projects";
 
 const SITE_TITLE = "OBJECT IN PROGRESS — 권희수";
 
@@ -12,6 +12,7 @@ const SECTIONS = [
   { id: "strategy", n: "04", label: "UX 전략" },
   { id: "ia", n: "05", label: "정보 구조" },
   { id: "ui", n: "06", label: "UI 디자인" },
+  { id: "design-system", n: "06-1", label: "디자인 시스템" },
   { id: "result", n: "07", label: "결과와 회고" },
 ];
 
@@ -29,6 +30,21 @@ function Section({ id, children }: { id: string; children: ReactNode }) {
 const List = ({ items }: { items: string[] }) => (
   <ul className="plain">{items.map((i) => <li key={i}>{i}</li>)}</ul>
 );
+
+function ScreenGallery({ images, label }: { images: ProjectScreen[]; label: string }) {
+  return (
+    <div className="detail__screens" aria-label={label}>
+      {images.map(({ src, title, alt, caption, width, height }) => (
+        <figure key={src} className="detail__screen" data-landscape={width > height || undefined}>
+          <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`${title} 이미지 크게 보기`}>
+            <img src={src} alt={alt} width={width} height={height} loading="lazy" />
+          </a>
+          <figcaption><strong>{title}</strong><p>{caption}</p></figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
 
 /** 프로젝트 상세 화면: 오프닝에서 오브젝트를 완성하면 들어오는 본 페이지. */
 export default function DetailPage() {
@@ -84,7 +100,7 @@ export default function DetailPage() {
         <nav className="detail__index" aria-label="목차">
           <p className="tech">목차</p>
           <ol>
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => s.id !== "design-system" || project.designSystem).map((s) => (
               <li key={s.id}><a href={`#${s.id}`}><span className="tech">{s.n}</span> {s.label}</a></li>
             ))}
           </ol>
@@ -156,16 +172,7 @@ export default function DetailPage() {
 
           <Section id="ui">
             {project.screenshots && (
-              <div className="detail__screens" aria-label="실제 앱 화면">
-                {project.screenshots.map(({ src, title, alt, caption, width, height }) => (
-                  <figure key={src} className="detail__screen" data-landscape={width > height || undefined}>
-                    <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`${title} 캡처 크게 보기`}>
-                      <img src={src} alt={alt} width={width} height={height} loading="lazy" />
-                    </a>
-                    <figcaption><strong>{title}</strong><p>{caption}</p></figcaption>
-                  </figure>
-                ))}
-              </div>
+              <ScreenGallery images={project.screenshots} label="프로젝트 화면 이미지" />
             )}
             <div className="three-col">
               {c.ui.map((u) => (
@@ -173,6 +180,77 @@ export default function DetailPage() {
               ))}
             </div>
           </Section>
+
+          {project.designSystem && (
+            <Section id="design-system">
+              <div className="design-system__palette">
+                <h3>색상</h3>
+                <p>짙은 녹색 화면에 형광 녹색으로 견적과 선택 상태를 표시하고, 밝은 외장으로 조작부를 구분했습니다.</p>
+                <dl className="design-system__colors">
+                  {project.designSystem.colors.map(({ name, value, use }) => (
+                    <div key={value} className="design-system__color">
+                      <dt><span className="design-system__swatch" style={{ backgroundColor: value }} aria-hidden="true" /><span>{name} <code>{value}</code></span></dt>
+                      <dd>{use}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="design-system__group">
+                <h3>상황별 색 조합 (권장 비율)</h3>
+                <div className="design-system__grid">
+                  {project.designSystem.colorCombinations.map(({ src, alt, width, height }) => (
+                    <a key={src} href={src} target="_blank" rel="noopener noreferrer" aria-label={`${alt} 이미지 크게 보기`}>
+                      <img className="design-system__combination" src={src} alt={alt} width={width} height={height} loading="lazy" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <div className="design-system__group">
+                <h3>서체</h3>
+                <dl className="design-system__grid">
+                  {project.designSystem.typefaces.map(({ name, className, sample, use }) => (
+                    <div key={name} className="design-system__type">
+                      <dt className={className} lang="en">{name}</dt>
+                      <dd><span className={className}>{sample}</span><small>{use}</small></dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="design-system__group">
+                <h3>그래프와 버튼</h3>
+                <div className="design-system__grid">
+                  <figure className="design-system__example">
+                    <div className="design-system__demo design-system__demo--crt">
+                      <img src="/spec-terminal/design-fit.png" width="289" height="142" alt="노트북이 사용자 용도에 얼마나 적합한지 78점과 가로 막대로 표시한 카드" loading="lazy" />
+                    </div>
+                    <figcaption><strong>용도 적합도.</strong> 추천 노트북이 내 용도에 얼마나 잘 맞는지 점수와 가로 막대로 표시합니다.</figcaption>
+                  </figure>
+                  <figure className="design-system__example">
+                    <div className="design-system__demo design-system__demo--crt">
+                      <img src="/spec-terminal/design-spec-level.png" width="348" height="367" alt="CPU와 그래픽 성능을 구간형 막대로 표시하고 삼각형으로 필요한 수준을 표시한 카드" loading="lazy" />
+                    </div>
+                    <figcaption><strong>사양 비교.</strong> CPU와 그래픽 성능을 구간형 막대로 표시하고, 내 용도에 필요한 수준은 삼각형으로 표시합니다.</figcaption>
+                  </figure>
+                  <figure className="design-system__example">
+                    <div className="design-system__demo design-system__demo--crt">
+                      <img src="/spec-terminal/design-gauge.png" width="186" height="25" alt="반원형 계기판과 쾌적한 게임 3/3 · 호환 가능 표시" loading="lazy" />
+                    </div>
+                    <figcaption>계기판처럼 보이는 반원으로 쾌적하게 실행할 수 있는 게임 수를 표시합니다.</figcaption>
+                  </figure>
+                  <figure className="design-system__example">
+                    <div className="design-system__demo design-system__demo--controls">
+                      <img src="/spec-terminal/design-new-chat.png" width="68" height="33" alt="사각형 새 채팅 키" loading="lazy" />
+                      <img src="/spec-terminal/design-send.png" width="46" height="49" alt="빨간 원형 전송 키" loading="lazy" />
+                    </div>
+                    <figcaption>사각 키로 새 채팅을 시작하고, 빨간 원형 키로 메시지를 보냅니다.</figcaption>
+                  </figure>
+                </div>
+              </div>
+              <div className="design-system__footer">
+                <a href={project.designSystem.source} className="btn" target="_blank" rel="noopener noreferrer">피그마 원본 보기 ↗</a>
+              </div>
+            </Section>
+          )}
 
           <Section id="result">
             <div className="two-col">

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import App from "./App";
 import HomePage from "../pages/HomePage";
 import ProjectPage from "../pages/ProjectPage";
@@ -14,6 +14,8 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: "about", element: <AboutPage /> },
       { path: "about/detail", element: <AboutDetailPage /> },
+      { path: "spec-terminal", element: <Navigate to="/projects/spec-terminal" replace /> },
+      { path: "spec-terminal/profile", element: <Navigate to="/projects/spec-terminal/detail" replace /> },
       { path: "projects/:id", element: <ProjectPage /> },
       { path: "projects/:id/detail", element: <DetailPage /> },
       { path: "*", element: <ProjectPage /> },

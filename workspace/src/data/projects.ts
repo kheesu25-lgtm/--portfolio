@@ -3,6 +3,7 @@ import { architectureAssembly } from "./architecture";
 import { airplaneAssembly } from "./airplane";
 import { siempreProject } from "./siempre";
 import { gyeotaeProject } from "./gyeotae";
+import { specTerminalProject } from "./specTerminalProject";
 
 export interface ProjectContent {
   overview: { purpose: string; background: string; target: string; role: string; team: string; deliverables: string[] };
@@ -12,6 +13,15 @@ export interface ProjectContent {
   ia: { sitemap: { root: string; children: string[] }[]; flow: string[] };
   ui: { title: string; body: string }[];
   result: { features: string[]; validation: string; limitations: string[]; next: string[]; contribution: string };
+}
+
+export interface ProjectScreen {
+  src: string;
+  title: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
 }
 
 export interface Project {
@@ -26,7 +36,13 @@ export interface Project {
   summary: string;
   objectLabel: string;
   links?: { label: string; url: string }[];
-  screenshots?: { src: string; title: string; alt: string; caption: string; width: number; height: number }[];
+  screenshots?: ProjectScreen[];
+  designSystem?: {
+    source: string;
+    colors: { name: string; value: string; use: string }[];
+    colorCombinations: Pick<ProjectScreen, "src" | "alt" | "width" | "height">[];
+    typefaces: { name: string; className: string; sample: string; use: string }[];
+  };
   assembly: AssemblySpec;
   content: ProjectContent;
 }
@@ -167,6 +183,7 @@ export const projects: Project[] = [
   },
   siempreProject,
   gyeotaeProject,
+  specTerminalProject,
 ];
 
 export const getProject = (id: string) => projects.find((p) => p.id === id);

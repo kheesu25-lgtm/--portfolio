@@ -495,6 +495,67 @@ a, button, [role="button"], summary, label, .index__item, .btn { cursor: var(--p
 .detail__screen { margin: 0; min-width: 0; }
 .detail__screen a { display: block; padding: clamp(8px, 1.5vw, 18px); background: var(--cool-white); border: 1px solid var(--light-gray); }
 .detail__screen a:hover { border-color: var(--accent); }
+#design-system {
+  --spec-body: "IBM Plex Sans KR", sans-serif;
+  --spec-metrics: "VT323", monospace;
+  padding-block: clamp(48px, 7vw, 88px);
+  gap: 16px;
+}
+.design-system__palette { margin-top: 12px; }
+.design-system__palette h3, .design-system__group h3 { margin: 0 0 12px; }
+.design-system__palette p { max-width: 48ch; }
+.design-system__colors, .design-system__grid {
+  display: grid;
+  gap: clamp(16px, 3vw, 28px);
+}
+.design-system__colors { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
+.design-system__color dt > span:last-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+.design-system__swatch {
+  display: block;
+  height: clamp(64px, 12vw, 132px);
+  border: 1px solid #7d8a82;
+  margin-bottom: 10px;
+}
+.design-system__color dt { font-weight: 700; }
+.design-system__color code, .design-system__color dd, .design-system__type small, .design-system__example figcaption {
+  color: var(--mid-gray);
+  font-size: .88rem;
+}
+.design-system__color dd { margin: 6px 0 0; }
+.design-system__group {
+  margin-top: clamp(12px, 2.5vw, 28px);
+  padding-top: clamp(20px, 3vw, 32px);
+  border-top: 1px solid var(--light-gray);
+}
+.design-system__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.design-system__type dt { color: var(--mid-gray); }
+.design-system__type dd { margin: 4px 0 0; }
+.design-system__type dd span { display: block; line-height: 1.25; }
+.design-system__type small { display: block; margin-top: 7px; }
+.design-system__type--body { font-family: var(--spec-body); }
+.design-system__type--metrics { font-family: var(--spec-metrics); font-size: 1.25rem; }
+.design-system__type dd .design-system__type--body { font-size: 1.35rem; font-weight: 600; }
+.design-system__type dd .design-system__type--metrics { font-size: 1.8rem; }
+.design-system__example { margin: 0; }
+.design-system__example figcaption { margin-top: 10px; }
+.design-system__combination { display: block; width: 100%; height: auto; }
+.design-system__demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 110px;
+  padding: 14px;
+  border: 1px solid var(--light-gray);
+}
+.design-system__demo img { display: block; max-width: 100%; height: auto; }
+.design-system__demo--crt { background: #0b120e; }
+.design-system__demo--controls { background: #f2f3f0; }
+.design-system__footer { margin-top: clamp(12px, 2.8vw, 28px); }
+@media (max-width: 560px) {
+  .design-system__grid { grid-template-columns: 1fr; }
+}
 .detail__screen img { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
 .detail__screen[data-landscape] { grid-column: 1 / -1; }
 .detail__screen[data-landscape] img { max-width: none; }
@@ -528,10 +589,19 @@ a, button, [role="button"], summary, label, .index__item, .btn { cursor: var(--p
 
 .wipe { position: fixed; inset: 0; z-index: 300; width: 100%; height: 100%; image-rendering: pixelated; }
 
-/* 완성된 오브젝트 내부로 진입합니다. */
+/* 완성된 오브젝트를 누르면 한 번 튀어 오른 뒤 블록 전환이 시작됩니다. */
+.project.is-entering .story__card .assembly-view {
+  animation: object-confirm 460ms steps(3, end) both;
+}
 .project.is-entering .story__text { animation: enter-focus 540ms steps(6) both; }
 .project.is-entering .story__enter,
 .project.is-entering .story__caption { visibility: hidden; }
+@keyframes object-confirm {
+  0%, 100% { transform: none; }
+  19% { transform: translateY(5px) scale(1.02, 0.96); }
+  49% { transform: translateY(clamp(-16px, -2.3svh, -9px)) scale(1.045); }
+  76% { transform: translateY(2px) scale(1.01, 0.985); }
+}
 @keyframes enter-focus { to { opacity: 0.15; } }
 @keyframes blink8 { 0%, 100% { opacity: 1; } 16% { opacity: 0; } 32% { opacity: 1; } 48% { opacity: 0; } 64% { opacity: 1; } 80% { opacity: 0; } 90% { opacity: 1; } }
 
